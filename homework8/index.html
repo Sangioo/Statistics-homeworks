@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Homework 8 — Correlation and regression</title>
+  <link rel="stylesheet" href="../style.css">
+  <script src="homework8.js" defer></script>
+</head>
+<body>
+  <main>
+    <nav aria-label="Main navigation"><a href="../index.html">Home</a></nav>
+    <header>
+      <h1>Homework 8: Correlation and regression</h1>
+      <p>How covariance turns into correlation, how least squares produces two regression lines, why <em>r</em> is the geometric mean of their slopes, and why independence forces zero correlation.</p>
+    </header>
+    <nav aria-label="Contents">
+      <a href="#covariance">1. Covariance and correlation</a>
+      <a href="#regression">2. The regression problem</a>
+      <a href="#solution">3. Solving for a and b</a>
+      <a href="#geometric">4. The geometric-mean identity</a>
+      <a href="#independence">5. Independence implies uncorrelation</a>
+      <a href="#lab">6. Interactive lab</a>
+      <a href="#conclusion">Conclusion</a>
+    </nav>
+
+    <section id="covariance">
+      <h2>1. From covariance to correlation</h2>
+      <p>For two random variables with finite second moments and positive standard deviations, covariance measures their joint deviation from the respective means:</p>
+      <p class="answer"><em>Cov</em>(<em>X</em>, <em>Y</em>) = <em>E</em>[(<em>X</em> − <em>μ<sub>X</sub></em>)(<em>Y</em> − <em>μ<sub>Y</sub></em>)] = <em>E</em>[<em>XY</em>] − <em>E</em>[<em>X</em>]<em>E</em>[<em>Y</em>], &nbsp;&nbsp; <em>ρ</em> = <em>Cov</em>(<em>X</em>, <em>Y</em>)/(<em>σ<sub>X</sub>σ<sub>Y</sub></em>).</p>
+      <p>Covariance carries the units of <em>X</em> times the units of <em>Y</em> and changes when either variable is rescaled. Dividing by both standard deviations removes the units and forces a universal bound:</p>
+      <p class="answer">0 ≤ <em>Var</em>(<em>X</em>/<em>σ<sub>X</sub></em> ± <em>Y</em>/<em>σ<sub>Y</sub></em>) = 2 ± 2<em>ρ</em> &nbsp;⟹&nbsp; −1 ≤ <em>ρ</em> ≤ 1.</p>
+      <p>Equality <em>ρ</em> = ±1 holds precisely when the standardized variables are almost surely equal (or opposite), i.e. all probability mass lies on one straight line. A positive <em>ρ</em> means high <em>X</em> travels with high <em>Y</em>; a negative <em>ρ</em> means high <em>X</em> travels with low <em>Y</em>; <em>ρ</em> = 0 means no <em>linear</em> association — not independence.</p>
+      <p>For <em>n</em> observed pairs (<em>x<sub>i</sub></em>, <em>y<sub>i</sub></em>) write x̄ = ∑<em>x<sub>i</sub></em>/<em>n</em>, ȳ = ∑<em>y<sub>i</sub></em>/<em>n</em> and form the centered sums</p>
+      <p class="answer"><em>S<sub>xx</sub></em> = ∑(<em>x<sub>i</sub></em> − x̄)², &nbsp; <em>S<sub>yy</sub></em> = ∑(<em>y<sub>i</sub></em> − ȳ)², &nbsp; <em>S<sub>xy</sub></em> = ∑(<em>x<sub>i</sub></em> − x̄)(<em>y<sub>i</sub></em> − ȳ),<br><em>r</em> = <em>S<sub>xy</sub></em>/√(<em>S<sub>xx</sub>S<sub>yy</sub></em>) = <em>s<sub>xy</sub></em>/(<em>s<sub>x</sub>s<sub>y</sub></em>).</p>
+      <p>The common factor 1/(<em>n</em> − 1) cancels, so it does not matter whether <em>r</em> is defined through the sample covariance or through the centered sums. Sample correlation is unchanged by shifting or positively rescaling either variable; a negative rescaling flips its sign. The same variance-of-a-sum argument applied to the <em>n</em> points gives |<em>r</em>| ≤ 1.</p>
+      <p><strong>Correlation is not causation.</strong> A strong association can come from a shared cause, from selection effects, or from chance; neither its sign nor its magnitude identifies a mechanism. Section 5 gives a pair with <em>r</em> = 0 that is nevertheless deterministically related.</p>
+    </section>
+
+    <section id="regression">
+      <h2>2. The regression problem</h2>
+      <p>Regression asks for the straight line that predicts <em>y</em> from <em>x</em>. Choose an intercept <em>a</em> and a slope <em>b</em> to minimise the sum of squared <em>vertical</em> residuals:</p>
+      <p class="answer"><em>S</em>(<em>a</em>, <em>b</em>) = ∑<sub><em>i</em>=1</sub><sup><em>n</em></sup> (<em>y<sub>i</sub></em> − <em>a</em> − <em>b x<sub>i</sub></em>)², &nbsp;&nbsp; (<em>â</em>, <em>b̂</em>) = arg min<sub><em>a</em>, <em>b</em></sub> <em>S</em>(<em>a</em>, <em>b</em>).</p>
+      <p>Each residual is a vertical gap from a point to the candidate line; geometrically, least squares orthogonally projects the response vector onto the two-dimensional column space of [<strong>1</strong>, <em>x</em>]. Two consequences follow immediately from the first-order conditions below: the fitted line passes through the centroid (x̄, ȳ), and the residual vector is orthogonal to both the constant vector and the <em>x</em> vector.</p>
+      <p>There is a second, equally legitimate problem: regress <em>x</em> on <em>y</em> by minimising the <em>horizontal</em> residuals ∑(<em>x<sub>i</sub></em> − <em>c</em> − <em>d y<sub>i</sub></em>)². It produces a different line unless all points lie on a common line. Which line is "the" regression line depends on which variable is treated as the response.</p>
+    </section>
+
+    <section id="solution">
+      <h2>3. Solving for a and b</h2>
+      <p>Because <em>S</em> is a convex quadratic, its global minimum is the stationary point. Differentiating and setting the partial derivatives to zero gives the <em>normal equations</em>:</p>
+      <p class="answer">∂<em>S</em>/∂<em>a</em> = −2∑(<em>y<sub>i</sub></em> − <em>a</em> − <em>b x<sub>i</sub></em>) = 0 &nbsp;⟹&nbsp; <em>n a</em> + <em>b</em>∑<em>x<sub>i</sub></em> = ∑<em>y<sub>i</sub></em> &nbsp;⟹&nbsp; <em>a</em> = ȳ − <em>b</em> x̄.<br>∂<em>S</em>/∂<em>b</em> = −2∑ <em>x<sub>i</sub></em>(<em>y<sub>i</sub></em> − <em>a</em> − <em>b x<sub>i</sub></em>) = 0 &nbsp;⟹&nbsp; <em>a</em>∑<em>x<sub>i</sub></em> + <em>b</em>∑<em>x<sub>i</sub></em>² = ∑<em>x<sub>i</sub>y<sub>i</sub></em>.</p>
+      <p>Substitute <em>a</em> = ȳ − <em>b</em> x̄ into the second equation. Since ∑(<em>y<sub>i</sub></em> − ȳ) = 0 and ∑(<em>x<sub>i</sub></em> − x̄) = 0, the mixed terms cancel:</p>
+      <p class="answer">∑ <em>x<sub>i</sub></em>(<em>y<sub>i</sub></em> − ȳ) = <em>S<sub>xy</sub></em>, &nbsp; ∑ <em>x<sub>i</sub></em>(<em>x<sub>i</sub></em> − x̄) = <em>S<sub>xx</sub></em> &nbsp;⟹&nbsp; <em>b̂</em> = <em>S<sub>xy</sub></em>/<em>S<sub>xx</sub></em>, &nbsp;&nbsp; <em>â</em> = ȳ − <em>b̂</em> x̄.</p>
+      <p>In raw sums this is <em>b̂</em> = [∑<em>xy</em> − (∑<em>x</em>)(∑<em>y</em>)/<em>n</em>] / [∑<em>x</em>² − (∑<em>x</em>)²/<em>n</em>]. The Hessian is 2[[<em>n</em>, ∑<em>x</em>], [∑<em>x</em>, ∑<em>x</em>²]] with determinant 4<em>n S<sub>xx</sub></em> &gt; 0 whenever the <em>x</em>-values are not all identical, so the stationary point is the unique global minimum. If <em>S<sub>xx</sub></em> = 0 there is no slope to identify.</p>
+      <p>Reversing the roles of the variables gives the line for predicting <em>x</em> from <em>y</em>:</p>
+      <p class="answer"><em>d̂</em> = <em>S<sub>xy</sub></em>/<em>S<sub>yy</sub></em>, &nbsp; <em>ĉ</em> = x̄ − <em>d̂</em> ȳ, &nbsp; so &nbsp; x̂ = <em>ĉ</em> + <em>d̂</em> <em>y</em>.</p>
+      <p>Introducing the sample standard deviations <em>s<sub>x</sub></em> = √(<em>S<sub>xx</sub></em>/(<em>n</em> − 1)) and <em>s<sub>y</sub></em> = √(<em>S<sub>yy</sub></em>/(<em>n</em> − 1)) exposes the link with correlation:</p>
+      <p class="answer"><em>b̂</em> = <em>r</em> <em>s<sub>y</sub></em>/<em>s<sub>x</sub></em> &nbsp; (y on x), &nbsp;&nbsp;&nbsp; <em>d̂</em> = <em>r</em> <em>s<sub>x</sub></em>/<em>s<sub>y</sub></em> &nbsp; (x on y).</p>
+      <p>With an intercept, the coefficient of determination is <em>R</em>² = <em>SSR</em>/<em>SST</em> = <em>r</em>²: the square of the correlation is the fraction of <em>y</em>'s sample variance explained by its linear prediction. Correlation carries the sign of the fit; its square carries the strength.</p>
+    </section>
+
+    <section id="geometric">
+      <h2>4. <em>r</em> as the geometric mean of the two slopes</h2>
+      <p>Multiply the two regression coefficients. The sample standard deviations cancel exactly:</p>
+      <p class="answer"><em>b̂</em> · <em>d̂</em> = (<em>r s<sub>y</sub></em>/<em>s<sub>x</sub></em>)(<em>r s<sub>x</sub></em>/<em>s<sub>y</sub></em>) = <em>r</em>² = <em>S<sub>xy</sub></em>²/(<em>S<sub>xx</sub>S<sub>yy</sub></em>).</p>
+      <p>Because <em>S<sub>xx</sub></em>, <em>S<sub>yy</sub></em> &gt; 0, both slopes have the sign of <em>S<sub>xy</sub></em>, hence the sign of <em>r</em>. Taking square roots gives the identity to verify:</p>
+      <p class="answer">|<em>r</em>| = √(<em>b̂ d̂</em>) = √(|<em>b̂</em>| |<em>d̂</em>|), &nbsp;&nbsp;&nbsp; <em>r</em> = sign(<em>b̂</em>) √(<em>b̂ d̂</em>).</p>
+      <p>When the association is positive both slopes are positive and <em>r</em> is literally their geometric mean. When it is negative the product is still positive, so the (nonnegative) geometric mean returns |<em>r</em>| and the common negative sign must be restored. The lab reports both quantities, so the check is valid for positive, negative and zero correlation.</p>
+      <p>A geometric consequence is worth noting. In standardized coordinates <em>u</em> = (<em>x</em> − x̄)/<em>s<sub>x</sub></em>, <em>v</em> = (<em>y</em> − ȳ)/<em>s<sub>y</sub></em>, the two lines become <em>v</em> = <em>r u</em> and <em>u</em> = <em>r v</em>. Substitution gives <em>u</em>(1 − <em>r</em>²) = 0: for |<em>r</em>| &lt; 1 the lines intersect at the centroid (x̄, ȳ); for |<em>r</em>| = 1 they coincide. Changing the relative scatter in the two coordinates flattens one slope and steepens the other, but their product stays fixed at <em>r</em>².</p>
+    </section>
+
+    <section id="independence">
+      <h2>5. Independence implies uncorrelation</h2>
+      <p>Let <em>X</em> and <em>Y</em> be independent with <em>E</em>[<em>X</em>²], <em>E</em>[<em>Y</em>²] &lt; ∞. Independence means the joint distribution factors: <em>P</em>(<em>X</em> = <em>x</em>, <em>Y</em> = <em>y</em>) = <em>P</em>(<em>X</em> = <em>x</em>)<em>P</em>(<em>Y</em> = <em>y</em>) in the discrete case, and <em>f<sub>X,Y</sub></em>(<em>x</em>, <em>y</em>) = <em>f<sub>X</sub></em>(<em>x</em>)<em>f<sub>Y</sub></em>(<em>y</em>) in the continuous case. Hence the expectation of the product factors.</p>
+      <p><strong>Discrete case.</strong></p>
+      <p class="answer"><em>E</em>[<em>XY</em>] = ∑<sub><em>x</em></sub>∑<sub><em>y</em></sub> <em>xy</em> <em>P</em>(<em>X</em>=<em>x</em>, <em>Y</em>=<em>y</em>) = ∑<sub><em>x</em></sub>∑<sub><em>y</em></sub> <em>xy</em> <em>P</em>(<em>X</em>=<em>x</em>)<em>P</em>(<em>Y</em>=<em>y</em>) = (∑<sub><em>x</em></sub> <em>x P</em>(<em>X</em>=<em>x</em>))(∑<sub><em>y</em></sub> <em>y P</em>(<em>Y</em>=<em>y</em>)) = <em>E</em>[<em>X</em>]<em>E</em>[<em>Y</em>].</p>
+      <p><strong>Continuous case.</strong> Finite second moments imply <em>E</em>|<em>XY</em>| ≤ (<em>E</em>[<em>X</em>²] + <em>E</em>[<em>Y</em>²])/2 &lt; ∞, so Fubini's theorem legitimises swapping integrals and factoring:</p>
+      <p class="answer"><em>E</em>[<em>XY</em>] = ∬ <em>xy f<sub>X</sub></em>(<em>x</em>)<em>f<sub>Y</sub></em>(<em>y</em>) d<em>x</em> d<em>y</em> = (∫ <em>x f<sub>X</sub></em>(<em>x</em>) d<em>x</em>)(∫ <em>y f<sub>Y</sub></em>(<em>y</em>) d<em>y</em>) = <em>E</em>[<em>X</em>]<em>E</em>[<em>Y</em>].</p>
+      <p>In measure-theoretic terms, independence says the joint law is the product measure <em>P<sub>X</sub></em> ⊗ <em>P<sub>Y</sub></em>, and ∫ <em>g</em>(<em>x</em>)<em>h</em>(<em>y</em>) d(<em>P<sub>X</sub></em> ⊗ <em>P<sub>Y</sub></em>) = (∫<em>g</em> d<em>P<sub>X</sub></em>)(∫<em>h</em> d<em>P<sub>Y</sub></em>). Taking <em>g</em>(<em>x</em>) = <em>x</em> and <em>h</em>(<em>y</em>) = <em>y</em> gives the same conclusion. Therefore</p>
+      <p class="answer"><em>Cov</em>(<em>X</em>, <em>Y</em>) = <em>E</em>[<em>XY</em>] − <em>E</em>[<em>X</em>]<em>E</em>[<em>Y</em>] = 0 &nbsp;⟹&nbsp; <em>ρ</em> = 0/(<em>σ<sub>X</sub>σ<sub>Y</sub></em>) = 0.</p>
+      <p>The assumptions matter: both variances must be positive for <em>ρ</em> to be defined, and second moments must exist (independent Cauchy variables are independent but have no covariance). <strong>The converse is false.</strong> Let <em>X</em> take −1, 0, 1 with probability 1/3 each and set <em>Y</em> = <em>X</em>². Then <em>E</em>[<em>XY</em>] = <em>E</em>[<em>X</em>³] = 0 = <em>E</em>[<em>X</em>]<em>E</em>[<em>Y</em>], so <em>Cov</em> = 0 and <em>ρ</em> = 0 — yet <em>Y</em> is a deterministic function of <em>X</em>: <em>P</em>(<em>Y</em> = 0, <em>X</em> = 0) = 1/3 whereas <em>P</em>(<em>Y</em> = 0)<em>P</em>(<em>X</em> = 0) = (1/3)(1/3) = 1/9. Correlation detects only linear dependence: the best linear predictor of <em>Y</em> from <em>X</em> is the constant ȳ = 2/3 with slope <em>b̂</em> = 0, even though knowing <em>X</em> determines <em>Y</em> exactly. Only for a jointly Gaussian pair does <em>ρ</em> = 0 imply independence.</p>
+    </section>
+
+    <section id="lab">
+      <h2>6. Interactive lab: two variables, two lines, one <em>r</em></h2>
+      <p>Paste any two-column dataset, or choose a preset. Commas, semicolons, tabs and spaces all work as separators; use one pair per line. A header row, blank lines and lines starting with <code>#</code> are ignored. The page computes both regression lines and checks the geometric-mean identity against <em>r</em>.</p>
+      <form id="dataForm">
+        <div class="simulation-controls">
+          <div><label for="dataset">Preset dataset</label>
+            <select id="dataset">
+              <option value="custom">Custom — edit the box below</option>
+              <option value="positive">Strong positive association</option>
+              <option value="perfect">Perfect line (r = 1)</option>
+              <option value="negative">Negative association</option>
+              <option value="dependent">Uncorrelated but dependent (Y = X²)</option>
+              <option value="independent">Independent sample (seeded)</option>
+            </select>
+          </div>
+          <div><label for="seed">Seed for the independent sample</label><input id="seed" type="number" min="1" max="999999999" step="1" value="4174"></div>
+        </div>
+        <label for="dataInput">Data pairs (x, y)</label>
+        <textarea id="dataInput" rows="11" spellcheck="false"></textarea>
+        <p><button type="submit">Compute regression and correlation</button></p>
+      </form>
+      <p id="dataError" class="error" role="alert"></p>
+      <p id="dataStatus" role="status" aria-live="polite">The default dataset is computed when the page opens.</p>
+      <noscript><p class="answer">Enable JavaScript to compute a custom dataset. The derivations and the proof above are available without it.</p></noscript>
+      <div id="dataResults" hidden>
+        <p id="dataSummary" class="answer"></p>
+        <div id="checkBlock" class="answer"></div>
+        <div class="simulation-plots">
+          <figure>
+            <figcaption>Scatter plot with both least-squares lines</figcaption>
+            <svg id="scatterPlot" viewBox="0 0 760 420" role="img" aria-label="Scatter plot showing the regression of y on x and the regression of x on y"></svg>
+          </figure>
+          <p class="legend"><span class="key-dot blue"></span> y on x &nbsp; <span class="key-dot orange"></span> x on y &nbsp; <span class="key-dot grey"></span> centroid (x̄, ȳ)</p>
+          <p id="plotNote" class="small"></p>
+        </div>
+        <h3>Centered sums behind the calculation</h3>
+        <div class="table-wrap">
+          <table>
+            <caption>Only the first 12 pairs are displayed; every sum uses all n pairs</caption>
+            <thead><tr><th scope="col">i</th><th scope="col">x</th><th scope="col">y</th><th scope="col">x − x̄</th><th scope="col">y − ȳ</th><th scope="col">(x−x̄)(y−ȳ)</th><th scope="col">(x−x̄)²</th><th scope="col">(y−ȳ)²</th></tr></thead>
+            <tbody id="workRows"></tbody>
+          </table>
+        </div>
+        <p id="sumNote" class="small"></p>
+      </div>
+      <h3>Things to try</h3>
+      <ul>
+        <li>Choose <em>Perfect line</em>: <em>r</em> = 1 and the two regression lines coincide.</li>
+        <li>Choose <em>Negative association</em>: both slopes and <em>r</em> are negative, so the nonnegative geometric mean equals |<em>r</em>| and the common sign restores <em>r</em>.</li>
+        <li>Choose <em>Uncorrelated but dependent</em>: <em>r</em> = 0, <em>b̂</em> = <em>d̂</em> = 0, yet <em>Y</em> = <em>X</em>² exactly — a counterexample to the converse of Section 5.</li>
+        <li>Choose <em>Independent sample</em> and change the seed: a fresh sample typically gives <em>r</em> near 0, illustrating independence ⇒ uncorrelation.</li>
+        <li>Add an extreme outlier to any dataset: both slopes and <em>r</em> move, but the identity <em>b̂ d̂</em> = <em>r</em>² still holds for the new data.</li>
+      </ul>
+    </section>
+
+    <section id="conclusion">
+      <h2>Conclusion</h2>
+      <p>Covariance normalised by the two standard deviations is correlation, bounded by −1 and 1 through the nonnegativity of a variance. Least squares yields a unique pair (<em>â</em>, <em>b̂</em>) when the <em>x</em>-values vary: <em>b̂</em> = <em>S<sub>xy</sub></em>/<em>S<sub>xx</sub></em> and <em>â</em> = ȳ − <em>b̂</em> x̄, with the reverse regression giving <em>d̂</em> = <em>S<sub>xy</sub></em>/<em>S<sub>yy</sub></em>. Because <em>b̂</em> = <em>r s<sub>y</sub></em>/<em>s<sub>x</sub></em> and <em>d̂</em> = <em>r s<sub>x</sub></em>/<em>s<sub>y</sub></em>, their product is <em>r</em>², so |<em>r</em>| is the geometric mean of the slopes and <em>r</em> recovers their shared sign. Finally, independence factors the joint law, which factors <em>E</em>[<em>XY</em>] and makes the covariance — and hence the correlation — zero, subject to finite second moments and positive variances. Zero correlation alone remains a statement about linear association, not about independence.</p>
+    </section>
+  </main>
+</body>
+</html>
