@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Homework 9 — Poisson processes and parabolic regression</title>
+  <link rel="stylesheet" href="../style.css">
+  <script src="homework9.js" defer></script>
+</head>
+<body>
+  <main>
+    <nav aria-label="Main navigation"><a href="../index.html">Home</a></nav>
+    <header>
+      <h1>Homework 9: Poisson processes and parabolic regression</h1>
+      <p>Simulate a Poisson process and verify its waiting-time laws; then replace the least-squares line by a parabola and ask what <em>R</em>² still measures.</p>
+    </header>
+    <nav aria-label="Contents">
+      <a href="#poisson-theory">1. Waiting-time theory</a>
+      <a href="#poisson-lab">2. Simulation lab</a>
+      <a href="#quad-theory">3. Parabolic least squares</a>
+      <a href="#quad-lab">4. Regression lab</a>
+      <a href="#conclusion">Conclusion</a>
+    </nav>
+
+    <section id="poisson-theory">
+      <h2>1. The Poisson process and its waiting times</h2>
+      <p>A counting process <em>N</em>(<em>t</em>) is a Poisson process of rate <em>λ</em> &gt; 0 if <em>N</em>(0) = 0, increments on disjoint intervals are independent and stationary, and as <em>h</em> → 0:</p>
+      <p class="answer"><em>P</em>(<em>N</em>(<em>t</em> + <em>h</em>) − <em>N</em>(<em>t</em>) = 1) = <em>λh</em> + <em>o</em>(<em>h</em>), &nbsp;&nbsp; <em>P</em>(<em>N</em>(<em>t</em> + <em>h</em>) − <em>N</em>(<em>t</em>) ≥ 2) = <em>o</em>(<em>h</em>).</p>
+      <p><strong>Counts.</strong> Put <em>p<sub>k</sub></em>(<em>t</em>) = <em>P</em>(<em>N</em>(<em>t</em>) = <em>k</em>). Conditioning on the increment over (<em>t</em>, <em>t</em> + <em>h</em>] gives <em>p</em><sub>0</sub>(<em>t</em> + <em>h</em>) = <em>p</em><sub>0</sub>(<em>t</em>)(1 − <em>λh</em> + <em>o</em>(<em>h</em>)) and, for <em>k</em> ≥ 1, <em>p<sub>k</sub></em>(<em>t</em> + <em>h</em>) = <em>p<sub>k</sub></em>(<em>t</em>)(1 − <em>λh</em>) + <em>p<sub>k−1</sub></em>(<em>t</em>)<em>λh</em> + <em>o</em>(<em>h</em>). Hence <em>p</em>′<sub>0</sub> = −<em>λp</em><sub>0</sub>, <em>p</em>′<sub><em>k</em></sub> = <em>λ</em>(<em>p<sub>k−1</sub></em> − <em>p<sub>k</sub></em>), and integration with the factor <em>e</em><sup><em>λt</em></sup> gives inductively</p>
+      <p class="answer"><em>p<sub>k</sub></em>(<em>t</em>) = <em>e</em><sup>−<em>λt</em></sup>(<em>λt</em>)<sup><em>k</em></sup>/<em>k</em>! &nbsp;⟹&nbsp; <em>N</em>(<em>t</em>) ∼ Poisson(<em>λt</em>), &nbsp; <em>E</em>[<em>N</em>(<em>t</em>)] = Var[<em>N</em>(<em>t</em>)] = <em>λt</em>.</p>
+      <p><strong>Interarrival times.</strong> Let <em>T<sub>n</sub></em> be the <em>n</em>-th arrival and <em>X<sub>n</sub></em> = <em>T<sub>n</sub></em> − <em>T<sub>n−1</sub></em>, with <em>T</em><sub>0</sub> = 0. Then {<em>X</em><sub>1</sub> &gt; <em>t</em>} = {<em>N</em>(<em>t</em>) = 0} and <em>P</em>(<em>X</em><sub>1</sub> &gt; <em>t</em>) = <em>p</em><sub>0</sub>(<em>t</em>) = <em>e</em><sup>−<em>λt</em></sup>, so <em>X</em><sub>1</sub> ∼ Exp(<em>λ</em>). Given <em>X</em><sub>1</sub> = <em>s</em>, independent and stationary increments give <em>P</em>(<em>X</em><sub>2</sub> &gt; <em>t</em> | <em>X</em><sub>1</sub> = <em>s</em>) = <em>P</em>(no arrival in (<em>s</em>, <em>s</em> + <em>t</em>]) = <em>e</em><sup>−<em>λt</em></sup>; iterating:</p>
+      <p class="answer"><em>X</em><sub>1</sub>, <em>X</em><sub>2</sub>, … are iid with density <em>f<sub>X</sub></em>(<em>x</em>) = <em>λe</em><sup>−<em>λx</em></sup> (<em>x</em> ≥ 0), &nbsp; <em>E</em>[<em>X</em>] = 1/<em>λ</em>, &nbsp; Var[<em>X</em>] = 1/<em>λ</em>², &nbsp; <em>P</em>(<em>X</em> &gt; <em>t</em> + <em>s</em> | <em>X</em> &gt; <em>t</em>) = <em>e</em><sup>−<em>λs</em></sup>.</p>
+      <p><strong>Arrival times.</strong> <em>T<sub>n</sub></em> = <em>X</em><sub>1</sub> + ⋯ + <em>X<sub>n</sub></em> is a sum of iid exponentials. Convolution induction (base case <em>n</em> = 1, then <em>f<sub>n</sub></em>(<em>t</em>) = ∫<sub>0</sub><sup><em>t</em></sup> <em>f<sub>n−1</sub></em>(<em>s</em>)<em>λe</em><sup>−<em>λ</em>(<em>t</em>−<em>s</em>)</sup>d<em>s</em>) yields the Erlang (gamma) law; equivalently {<em>T<sub>n</sub></em> &gt; <em>t</em>} = {<em>N</em>(<em>t</em>) ≤ <em>n</em> − 1}, so differentiating its CDF gives the same density:</p>
+      <p class="answer"><em>f<sub>Tn</sub></em>(<em>t</em>) = <em>λ<sup>n</sup> t<sup>n−1</sup> e</em><sup>−<em>λt</em></sup>/(<em>n</em> − 1)!, &nbsp; <em>F<sub>Tn</sub></em>(<em>t</em>) = 1 − <em>e</em><sup>−<em>λt</em></sup> ∑<sub><em>k</em>=0</sub><sup><em>n</em>−1</sup> (<em>λt</em>)<sup><em>k</em></sup>/<em>k</em>!, &nbsp; <em>E</em>[<em>T<sub>n</sub></em>] = <em>n</em>/<em>λ</em>, &nbsp; Var[<em>T<sub>n</sub></em>] = <em>n</em>/<em>λ</em>².</p>
+    </section>
+
+    <section id="poisson-lab">
+      <h2>2. Simulation lab: empirical versus theoretical</h2>
+      <p>The inverse-transform identity <em>X</em> = −ln(1 − <em>U</em>)/<em>λ</em> with <em>U</em> ∼ Uniform(0,1) generates Exp(<em>λ</em>) gaps. Each replication below is observed on [0, 4/<em>λ</em>], but generation continues until three arrivals exist, so <em>T</em><sub>1</sub>, <em>T</em><sub>2</sub>, <em>T</em><sub>3</sub> are never censored. Gaps from all replications estimate the exponential law, the first three arrival times estimate the Erlang laws, and the window counts estimate Poisson(4).</p>
+      <form id="poissonForm">
+        <div class="simulation-controls">
+          <div><label for="lambda">Rate λ</label><input id="lambda" type="number" min="0.25" max="4" step="0.05" value="1.5"></div>
+          <div><label for="poissonSeed">Seed</label><input id="poissonSeed" type="number" min="1" max="999999999" step="1" value="2025"></div>
+          <div><label for="replications">Replications</label><input id="replications" type="number" min="100" max="20000" step="100" value="4000"></div>
+        </div>
+        <p><button type="submit">Simulate Poisson process</button></p>
+      </form>
+      <p id="poissonStatus" role="status" aria-live="polite">The default simulation runs when the page opens.</p>
+      <noscript><p class="answer">Enable JavaScript for the simulation; the derivations above remain available.</p></noscript>
+      <div id="poissonResults" hidden>
+        <p id="poissonSummary" class="answer"></p>
+        <h3>Empirical and theoretical moments</h3>
+        <div class="table-wrap">
+          <table>
+            <caption>Sample variances use the denominator <em>n</em> − 1.</caption>
+            <thead><tr><th>Quantity</th><th>Empirical mean</th><th>Theory</th><th>Empirical variance</th><th>Theory</th></tr></thead>
+            <tbody id="momentRows"></tbody>
+          </table>
+        </div>
+        <div class="simulation-plots">
+          <figure>
+            <figcaption>Interarrival gaps: histogram (grey) versus Exp(λ) density (blue)</figcaption>
+            <svg id="gapPlot" viewBox="0 0 760 300" role="img" aria-label="Histogram of simulated interarrival times with the exponential density overlaid"></svg>
+          </figure>
+          <figure>
+            <figcaption>Arrival times <em>T</em><sub>1</sub>, <em>T</em><sub>2</sub>, <em>T</em><sub>3</sub>: histograms versus Erlang densities</figcaption>
+            <svg id="arrivalPlot" viewBox="0 0 760 360" role="img" aria-label="Histograms of the first three arrival times with Erlang densities overlaid"></svg>
+          </figure>
+        </div>
+        <h3>Counts in a window of length 4/λ</h3>
+        <div class="table-wrap">
+          <table>
+            <caption id="countCaption"></caption>
+            <thead><tr><th>Count <em>k</em></th><th>Empirical frequency</th><th>Poisson(4) probability</th></tr></thead>
+            <tbody id="countRows"></tbody>
+          </table>
+        </div>
+        <p id="countNote" class="small"></p>
+      </div>
+    </section>
+
+    <section id="quad-theory">
+      <h2>3. Parabolic least squares and <em>R</em>²</h2>
+      <p>Fit <em>ŷ</em> = <em>a</em> + <em>bx</em> + <em>cx</em>² by minimising the same sum of squared vertical residuals. Writing <em>z</em> = <em>x</em> − x̄ makes the normal equations nearly triangular; back-substitution recovers the original coefficients:</p>
+      <p class="answer"><em>ŷ</em> = <em>A</em> + <em>Bz</em> + <em>Cz</em>², &nbsp; <em>nA</em> + <em>C</em>∑<em>z</em>² = ∑<em>y</em>, &nbsp; <em>B</em>∑<em>z</em>² + <em>C</em>∑<em>z</em>³ = ∑<em>zy</em>, &nbsp; <em>A</em>∑<em>z</em>² + <em>B</em>∑<em>z</em>³ + <em>C</em>∑<em>z</em>⁴ = ∑<em>z</em>²<em>y</em>,<br><em>a</em> = <em>A</em> − <em>B</em> x̄ + <em>C</em> x̄², &nbsp; <em>b</em> = <em>B</em> − 2<em>C</em> x̄, &nbsp; <em>c</em> = <em>C</em>.</p>
+      <p>The residuals satisfy ∑<em>e</em> = ∑<em>ze</em> = ∑<em>z</em>²<em>e</em> = 0, so with <em>SST</em> = ∑(<em>y<sub>i</sub></em> − ȳ)², <em>SSR</em> = ∑(<em>ŷ<sub>i</sub></em> − ȳ)² and <em>SSE</em> = ∑<em>e<sub>i</sub></em>² we get <em>SST</em> = <em>SSR</em> + <em>SSE</em> and <em>R</em>² = 1 − <em>SSE</em>/<em>SST</em> ∈ [0,1]. Unlike the line, the fitted parabola need not pass through the centroid: <em>ŷ</em>(x̄) = <em>A</em> = ȳ − <em>C</em>∑<em>z</em>²/<em>n</em>.</p>
+      <p><strong>What <em>R</em>² means.</strong> Because ∑<em>e</em> = 0 and ∑<em>e ŷ</em> = 0, the fitted values have mean ȳ and Cov(<em>y</em>, <em>ŷ</em>) = Var(<em>ŷ</em>). Therefore</p>
+      <p class="answer"><em>R</em>² = Var(<em>ŷ</em>)/Var(<em>y</em>) = [Cov(<em>y</em>, <em>ŷ</em>)/(<em>σ<sub>y</sub>σ<sub>ŷ</sub></em>)]² = corr(<em>y</em>, <em>ŷ</em>)².</p>
+      <p>In simple linear regression <em>ŷ</em> = <em>a</em> + <em>bx</em> is an affine function of <em>x</em>, so corr(<em>y</em>, <em>ŷ</em>)² = <em>r<sub>xy</sub></em>² and <em>R</em>² = <em>r</em>². The parabola is not affine: <em>R</em>² ≥ <em>r</em>² (the line is a nested submodel, <em>C</em> = 0), with strict inequality whenever Ĉ ≠ 0. Equality holds exactly when the fitted quadratic term vanishes — equivalently at most two distinct <em>x</em>-values (then <em>x</em>² is collinear with 1 and <em>x</em>) or <em>SST</em> = 0. A dramatic case is <em>y</em> = <em>x</em>² with <em>x</em> symmetric about 0: <em>r</em> = 0 but <em>R</em>² = 1 — correlation misses curvature entirely. Since adding <em>x</em>² can never raise <em>SSE</em>, use the adjusted value <em>R</em>²<sub>adj</sub> = 1 − [<em>SSE</em>/(<em>n</em> − <em>p</em> − 1)]/[<em>SST</em>/(<em>n</em> − 1)] with <em>p</em> = 1 (line) or <em>p</em> = 2 (parabola); unlike <em>R</em>², it may decrease when curvature is spurious.</p>
+    </section>
+
+    <section id="quad-lab">
+      <h2>4. Regression lab: line versus parabola</h2>
+      <p>Choose a preset or paste two columns (one pair per line; commas, semicolons, tabs or spaces; header and <code>#</code> lines ignored). The page fits both models and checks the quantities derived above.</p>
+      <form id="quadForm">
+        <div class="simulation-controls">
+          <div><label for="dataset">Preset dataset</label>
+            <select id="dataset">
+              <option value="custom">Custom — edit the box below</option>
+              <option value="linear">Linear with noise</option>
+              <option value="parabola">Perfect parabola (r = 0)</option>
+              <option value="noisy">Noisy parabola</option>
+              <option value="noise">Independent x and y</option>
+              <option value="perfect">Perfect line (r = 1)</option>
+            </select>
+          </div>
+          <div><label for="regSeed">Seed for noisy presets</label><input id="regSeed" type="number" min="1" max="999999999" step="1" value="4174"></div>
+        </div>
+        <label for="dataInput">Data pairs (x, y)</label>
+        <textarea id="dataInput" rows="10" spellcheck="false"></textarea>
+        <p><button type="submit">Fit line and parabola</button></p>
+      </form>
+      <p id="quadError" class="error" role="alert"></p>
+      <p id="quadStatus" role="status" aria-live="polite"></p>
+      <div id="quadResults" hidden>
+        <p id="quadSummary" class="answer"></p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Quantity</th><th>Line <em>y</em> = <em>a</em> + <em>bx</em></th><th>Parabola <em>y</em> = <em>a</em> + <em>bx</em> + <em>cx</em>²</th></tr></thead>
+            <tbody id="compareRows"></tbody>
+          </table>
+        </div>
+        <div class="simulation-plots">
+          <figure>
+            <figcaption>Scatter plot with both fitted curves</figcaption>
+            <svg id="regPlot" viewBox="0 0 760 420" role="img" aria-label="Scatter plot with fitted straight line and parabola"></svg>
+          </figure>
+          <p class="legend"><span class="key-dot blue"></span> parabola &nbsp; <span class="key-dot orange"></span> line &nbsp; <span class="key-dot grey"></span> sample points</p>
+          <p id="regNote" class="small"></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="conclusion">
+      <h2>Conclusion</h2>
+      <p>The Poisson process is pinned down by its infinitesimal increments: counts are Poisson(<em>λt</em>), gaps are iid Exp(<em>λ</em>), and the <em>n</em>-th arrival is Erlang(<em>n</em>, <em>λ</em>) — the simulation histograms and moments converge to those densities as the replication count grows.</p>
+      <p>For regression, <em>R</em>² always equals the squared correlation between observed and fitted responses. Only an affine fit makes that the squared Pearson correlation of <em>x</em> and <em>y</em>; a parabola generally explains more, and can fit perfectly when <em>r</em> = 0. So <em>r</em>² is a linear-association measure, not a general measure of explained variance.</p>
+    </section>
+  </main>
+</body>
+</html>
