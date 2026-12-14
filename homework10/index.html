@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Homework 10 — GBM vs OU, Poisson limit, Markov and Chebyshev</title>
+  <link rel="stylesheet" href="../style.css">
+  <script src="homework10.js" defer></script>
+</head>
+<body>
+  <main>
+    <nav aria-label="Main navigation"><a href="../index.html">Home</a></nav>
+    <header>
+      <h1>Homework 10: GBM vs OU, the Poisson limit, and concentration bounds</h1>
+      <p>Modify the simulation into two diffusion processes and compare their paths; let a multinomial collapse to independent Poissons; then prove the two inequalities that need only a first or second moment.</p>
+    </header>
+    <nav aria-label="Contents">
+      <a href="#processes">1. GBM and OU theory</a>
+      <a href="#process-lab">2. Trajectory lab</a>
+      <a href="#poisson-limit">3. Multinomial → Poisson</a>
+      <a href="#bounds">4. Markov and Chebyshev</a>
+      <a href="#conclusion">Conclusion</a>
+    </nav>
+
+    <section id="processes">
+      <h2>1. Geometric Brownian motion vs Ornstein–Uhlenbeck</h2>
+      <p><strong>Geometric Brownian motion (GBM)</strong> — shocks are proportional to the current level, as for a stock price (<em>μ</em> = drift, <em>σ</em> = volatility):</p>
+      <p class="answer"><em>dS<sub>t</sub></em> = <em>μS<sub>t</sub>dt</em> + <em>σS<sub>t</sub>dW<sub>t</sub></em>, &nbsp; <em>S<sub>t</sub></em> = <em>S</em><sub>0</sub> <em>e</em><sup>(<em>μ</em>−<em>σ</em>²/2)<em>t</em> + <em>σW<sub>t</sub></em></sup> &nbsp;~&nbsp; LogNormal.</p>
+      <p class="answer"><em>E</em>[<em>S<sub>t</sub></em>] = <em>S</em><sub>0</sub><em>e</em><sup><em>μt</em></sup>, &nbsp; median = <em>S</em><sub>0</sub><em>e</em><sup>(<em>μ</em>−<em>σ</em>²/2)<em>t</em></sup>, &nbsp; Var[<em>S<sub>t</sub></em>] = <em>S</em><sub>0</sub>²<em>e</em><sup>2<em>μt</em></sup>(<em>e</em><sup><em>σ</em>²<em>t</em></sup> − 1).</p>
+      <p>The <em>σ</em>²/2 term is the drag between average and typical paths: the mean grows at rate <em>μ</em>, the median at <em>μ</em> − <em>σ</em>²/2. Shocks are <em>permanent</em> (multiplicative — there is no pull-back), the spread grows without bound, and no stationary distribution exists.</p>
+      <p><strong>Ornstein–Uhlenbeck (OU)</strong> — shocks are additive, but every deviation from the long-run mean <em>x̄</em> decays at rate <em>θ</em> &gt; 0 (mean reversion, half-life ln 2/<em>θ</em>):</p>
+      <p class="answer"><em>dX<sub>t</sub></em> = <em>θ</em>(<em>x̄</em> − <em>X<sub>t</sub></em>)<em>dt</em> + <em>σdW<sub>t</sub></em>, &nbsp; <em>X<sub>t</sub></em> ~ Normal(<em>x̄</em> + (<em>X</em><sub>0</sub>−<em>x̄</em>)<em>e</em><sup>−<em>θt</em></sup>, &nbsp; <em>σ</em>²/(2<em>θ</em>)(1 − <em>e</em><sup>−2<em>θt</em></sup>)).</p>
+      <p class="answer">stationary law: &nbsp; <em>X</em><sub>∞</sub> ~ Normal(<em>x̄</em>, <em>σ</em>²/(2<em>θ</em>)).</p>
+      <p>OU paths forget their starting point: the mean relaxes to <em>x̄</em> and the variance saturates at <em>σ</em>²/(2<em>θ</em>) instead of growing forever. Multiplicative vs additive noise, permanent vs decaying shocks, unbounded vs bounded spread — the lab makes all three visible on one pair of plots.</p>
+    </section>
+
+    <section id="process-lab">
+      <h2>2. Simulation lab: trajectories compared</h2>
+      <p>Both processes use their <em>exact</em> Gaussian step over each interval Δ<em>t</em> (so Δ<em>t</em> only sets plot resolution): GBM multiplies by exp((<em>μ</em>−<em>σ</em>²/2)Δ<em>t</em> + <em>σ</em>√Δ<em>t</em> <em>Z</em>), OU moves to <em>x̄</em> + (<em>X</em>−<em>x̄</em>)<em>e</em><sup>−<em>θ</em>Δ<em>t</em></sup> + <em>σ</em>√((1−<em>e</em><sup>−2<em>θ</em>Δ<em>t</em></sup>)/(2<em>θ</em>))<em>Z</em>. The <em>same</em> standard normals <em>Z</em> drive both processes in each replication, so the comparison is not an artefact of different noise draws. The plots show the first few paths; the table and spread bands use a wider ensemble of 2,000 paths.</p>
+      <form id="processForm">
+        <div class="simulation-controls">
+          <div><label for="horizon">Horizon T</label><input id="horizon" type="number" min="1" max="10" step="0.5" value="5"></div>
+          <div><label for="procSeed">Seed</label><input id="procSeed" type="number" min="1" max="999999999" step="1" value="2026"></div>
+          <div><label for="nPaths">Paths shown per process</label><input id="nPaths" type="number" min="1" max="12" step="1" value="6"></div>
+          <div><label for="s0">Start S₀ = X₀</label><input id="s0" type="number" min="1" max="1000" step="1" value="100"></div>
+          <div><label for="gbmMu">GBM drift μ</label><input id="gbmMu" type="number" min="-0.3" max="0.5" step="0.01" value="0.06"></div>
+          <div><label for="gbmSigma">GBM volatility σ</label><input id="gbmSigma" type="number" min="0.01" max="0.8" step="0.01" value="0.28"></div>
+          <div><label for="ouTheta">OU reversion θ</label><input id="ouTheta" type="number" min="0.05" max="3" step="0.05" value="0.7"></div>
+          <div><label for="ouMean">OU long-run mean x̄</label><input id="ouMean" type="number" min="0" max="1000" step="1" value="100"></div>
+          <div><label for="ouSigma">OU volatility σ</label><input id="ouSigma" type="number" min="0.1" max="80" step="0.5" value="18"></div>
+        </div>
+        <p><button type="submit">Simulate GBM and OU</button></p>
+      </form>
+      <p id="processStatus" role="status" aria-live="polite">The default simulation runs when the page opens.</p>
+      <noscript><p class="answer">Enable JavaScript for the simulations; all derivations remain available.</p></noscript>
+      <div id="processResults" hidden>
+        <p id="processSummary" class="answer"></p>
+        <div class="simulation-plots">
+          <figure>
+            <figcaption>Sample trajectories: GBM paths (blue) versus OU paths (orange), same noise</figcaption>
+            <svg id="trajectoryPlot" viewBox="0 0 760 360" role="img" aria-label="Simulated geometric Brownian motion and Ornstein-Uhlenbeck trajectories"></svg>
+          </figure>
+          <figure>
+            <figcaption>Ensemble spread: mean ± 1 SD over 2,000 paths (dashed: OU stationary band x̄ ± σ/√(2θ))</figcaption>
+            <svg id="spreadPlot" viewBox="0 0 760 360" role="img" aria-label="Ensemble mean plus or minus one standard deviation for both processes"></svg>
+          </figure>
+        </div>
+        <p class="legend"><span class="key-dot blue"></span> GBM &nbsp; <span class="key-dot orange"></span> OU</p>
+        <div class="table-wrap">
+          <table>
+            <caption>Empirical moments across the 2,000-path ensemble versus the formulas of Section 1.</caption>
+            <thead><tr><th>Process and time</th><th>Empirical mean</th><th>Theory mean</th><th>Empirical SD</th><th>Theory SD</th></tr></thead>
+            <tbody id="processMomentRows"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="poisson-limit">
+      <h2>3. The Poisson law as the limit of the multinomial (λ fixed)</h2>
+      <p>Let (<em>X</em><sub>1</sub>, …, <em>X<sub>r</sub></em>) ~ Multinomial(<em>n</em>; <em>p</em><sub>1</sub>, …, <em>p<sub>r</sub></em>) with <strong><em>p<sub>i</sub></em> = <em>λ<sub>i</sub></em>/<em>n</em></strong> and fixed <em>λ<sub>i</sub></em> ≥ 0. (Fixing the <em>p<sub>i</sub></em> themselves would not work — then <em>np<sub>i</sub></em> → ∞ and the counts live on a √<em>n</em> scale, not a Poisson scale.) For fixed counts <em>k<sub>i</sub></em> ≥ 0 with <em>K</em> = Σ<em>k<sub>i</sub></em> and Λ = Σ<em>λ<sub>i</sub></em>:</p>
+      <p class="answer"><em>P</em>(<em>X<sub>i</sub></em>=<em>k<sub>i</sub></em> ∀<em>i</em>) = [<em>n</em>!/(<em>n</em>−<em>K</em>)! <em>n</em><sup>−<em>K</em></sup>] · ∏ (<em>λ<sub>i</sub></em><sup><em>k<sub>i</sub></em></sup>/<em>k<sub>i</sub></em>!) · (1 − Λ/<em>n</em>)<sup><em>n</em>−<em>K</em></sup>.</p>
+      <p>Now let <em>n</em> → ∞ with <em>K</em> and the <em>λ<sub>i</sub></em> fixed. The first bracket is ∏<sub><em>j</em>=0</sub><sup><em>K</em>−1</sup>(1 − <em>j</em>/<em>n</em>) → 1, and (1 − Λ/<em>n</em>)<sup><em>n</em>−<em>K</em></sup> = (1 − Λ/<em>n</em>)<sup><em>n</em></sup>(1 − Λ/<em>n</em>)<sup>−<em>K</em></sup> → <em>e</em><sup>−Λ</sup>. Hence</p>
+      <p class="answer"><em>P</em>(<em>X<sub>i</sub></em>=<em>k<sub>i</sub></em> ∀<em>i</em>) → ∏ [ <em>e</em><sup>−<em>λ<sub>i</sub></em></sup> <em>λ<sub>i</sub></em><sup><em>k<sub>i</sub></em></sup>/<em>k<sub>i</sub></em>! ],</p>
+      <p>a product of Poisson(<em>λ<sub>i</sub></em>) mass functions: the components converge to <strong>independent</strong> Poisson(<em>λ<sub>i</sub></em>) variables. The one-count case (<em>r</em> = 1, i.e. the marginal <em>X</em><sub>1</sub> ~ Binomial(<em>n</em>, <em>λ</em>/<em>n</em>)) is the classical <em>law of small numbers</em>: Bin(<em>n</em>, <em>λ</em>/<em>n</em>) ⇒ Poisson(<em>λ</em>). The lab checks it numerically through the total variation distance ½Σ|<em>p<sub>k</sub></em> − <em>q<sub>k</sub></em>|, which decreases toward 0.</p>
+      <form id="poissonLimitForm">
+        <div class="simulation-controls">
+          <div><label for="poisLambda">λ (fixed)</label><input id="poisLambda" type="number" min="0.1" max="8" step="0.1" value="3"></div>
+          <div><label for="poisN">n</label><input id="poisN" type="number" min="5" max="100000" step="1" value="50"></div>
+        </div>
+        <p><button type="submit">Compare Bin(n, λ/n) with Poisson(λ)</button></p>
+      </form>
+      <p id="poissonLimitStatus" role="status" aria-live="polite"></p>
+      <div id="poissonLimitResults" hidden>
+        <p id="poissonLimitSummary" class="answer"></p>
+        <div class="simulation-plots">
+          <figure>
+            <figcaption>Binomial(<em>n</em>, <em>λ</em>/<em>n</em>) probabilities (blue) versus Poisson(<em>λ</em>) (orange)</figcaption>
+            <svg id="poissonLimitPlot" viewBox="0 0 760 320" role="img" aria-label="Bar chart comparing binomial and Poisson probabilities"></svg>
+          </figure>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Count <em>k</em></th><th>Binomial(<em>n</em>, <em>λ</em>/<em>n</em>)</th><th>Poisson(<em>λ</em>)</th><th>Difference</th></tr></thead>
+            <tbody id="poissonLimitRows"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="bounds">
+      <h2>4. Markov's and Chebyshev's inequalities</h2>
+      <p><strong>Markov.</strong> Let <em>X</em> ≥ 0 with <em>E</em>[<em>X</em>] &lt; ∞ and <em>a</em> &gt; 0. Splitting the expectation at <em>a</em> and dropping the nonnegative part below <em>a</em>:</p>
+      <p class="answer"><em>E</em>[<em>X</em>] = <em>E</em>[<em>X</em>·<strong>1</strong><sub><em>X</em>&lt;<em>a</em></sub>] + <em>E</em>[<em>X</em>·<strong>1</strong><sub><em>X</em>≥<em>a</em></sub>] ≥ <em>a·P</em>(<em>X</em> ≥ <em>a</em>) &nbsp;⟹&nbsp; <em>P</em>(<em>X</em> ≥ <em>a</em>) ≤ <em>E</em>[<em>X</em>]/<em>a</em>.</p>
+      <p>Discrete form (same argument, written out): <em>E</em>[<em>X</em>] = Σ<sub><em>x</em>≥0</sub> <em>xp</em>(<em>x</em>) ≥ Σ<sub><em>x</em>≥<em>a</em></sub> <em>xp</em>(<em>x</em>) ≥ <em>a</em> Σ<sub><em>x</em>≥<em>a</em></sub> <em>p</em>(<em>x</em>). Continuous form: <em>E</em>[<em>X</em>] = ∫<sub>0</sub><sup>∞</sup> <em>xf</em>(<em>x</em>)<em>dx</em> ≥ ∫<sub><em>a</em></sub><sup>∞</sup> <em>xf</em>(<em>x</em>)<em>dx</em> ≥ <em>a</em>∫<sub><em>a</em></sub><sup>∞</sup> <em>f</em>(<em>x</em>)<em>dx</em> = <em>aP</em>(<em>X</em> ≥ <em>a</em>). The indicator split actually proves it for <em>any</em> nonnegative <em>X</em> at once. Equality needs <em>X</em> ∈ {0, <em>a</em>} almost surely.</p>
+      <p><strong>Chebyshev.</strong> Apply Markov to the nonnegative variable <em>Y</em> = (<em>X</em> − <em>μ</em>)², whose mean is Var[<em>X</em>] = <em>σ</em>²:</p>
+      <p class="answer"><em>P</em>(|<em>X</em> − <em>μ</em>| ≥ <em>kσ</em>) = <em>P</em>((<em>X</em>−<em>μ</em>)² ≥ <em>k</em>²<em>σ</em>²) ≤ <em>σ</em>²/(<em>k</em>²<em>σ</em>²) = 1/<em>k</em>², &nbsp;&nbsp; i.e. &nbsp; <em>P</em>(|<em>X</em> − <em>μ</em>| ≥ <em>ε</em>) ≤ Var[<em>X</em>]/<em>ε</em>².</p>
+      <p>Nothing in the argument is discrete-only: for a density, <em>E</em>[(<em>X</em>−<em>μ</em>)²] = ∫(<em>x</em>−<em>μ</em>)²<em>f</em>(<em>x</em>)<em>dx</em> ≥ ∫<sub>|<em>x</em>−<em>μ</em>|≥<em>ε</em></sub>(<em>x</em>−<em>μ</em>)²<em>f</em>(<em>x</em>)<em>dx</em> ≥ <em>ε</em>²<em>P</em>(|<em>X</em>−<em>μ</em>| ≥ <em>ε</em>). The bound only bites for <em>k</em> &gt; 1 (otherwise it exceeds 1), assumes a finite variance, and is usually loose — it uses nothing but the first (Markov) or second (Chebyshev) moment. The table checks both against exact Poisson probabilities, using the λ of Section 3 (mean = variance = λ):</p>
+      <div class="table-wrap">
+        <table>
+          <caption id="boundCaption"></caption>
+          <thead><tr><th>Event</th><th>Exact <em>P</em></th><th>Bound</th></tr></thead>
+          <tbody id="boundRows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="conclusion">
+      <h2>Conclusion</h2>
+      <p>GBM and OU differ in what a shock <em>does</em>: multiplicatively and permanently for GBM (lognormal, spread growing like <em>e</em><sup><em>σ</em>²<em>t</em></sup>, typical path lagging the mean by <em>σ</em>²/2), additively and forgettably for OU (Gaussian, variance saturating at <em>σ</em>²/(2<em>θ</em>)). Coupling both to the same noise makes that contrast a property of the dynamics, not of the random draws.</p>
+      <p>With <em>p<sub>i</sub></em> = <em>λ<sub>i</sub></em>/<em>n</em> and <em>λ<sub>i</sub></em> fixed, the multinomial mass function factorises in the limit <em>n</em> → ∞ into independent Poisson(<em>λ<sub>i</sub></em>) laws — the lab's shrinking total variation distance is that limit made numerical. And Markov → Chebyshev needs only one idea (drop part of a nonnegative expectation, then apply it to a squared deviation), works identically for discrete and continuous variables, and buys a distribution-free bound at the price of looseness.</p>
+    </section>
+  </main>
+</body>
+</html>
